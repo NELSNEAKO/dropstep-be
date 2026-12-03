@@ -1,0 +1,155 @@
+// Drop Step data model (MongoDB). Collection and field names match the data already in the
+// database, so no migration is needed.
+//
+// Indexes are created by `ensureIndexes()` in src/config/db.js on startup (MongoDB needs a
+// sparse unique index for idempotencyKey, which Prisma can't express). Don't run `prisma db push`.
+//
+// MongoDB support ends at Prisma 6, so keep prisma and @prisma/client on 6.x.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+model Admin {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  email            String
+  passwordHash     String
+  lastLoginAt      DateTime?
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@map("admins")
+}
+
+model Brand {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  slug      String
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("brands")
+}
+
+model Category {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  slug      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("categories")
+}
+
+type ProductSize {
+  size  String
+  stock Int
+}
+
+type ProductImage {
+  id            String  @map("_id") @db.ObjectId
+  url           String
+  thumbUrl      String
+  alt           String  @default("")
+  sortOrder     Int     @default(0)
+  isPrimary     Boolean @default(false)
+  filename      String
+  thumbFilename String
+}
+
+model Product {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  brandId         String         @map("brand") @db.ObjectId
+  brand           Brand          @relation(fields: [brandId], references: [id])
+  // Copy of the brand name so search can match it; kept in sync when a brand is renamed.
+  brandName       String
+  name            String
+  slug            String
+  description     String         @default("")
+  price           Float
+  salePrice       Float?
+  colorName       String         @default("")
+  colorHex        String
+  categoryIds     String[]       @map("categories") @db.ObjectId
+  sizes           ProductSize[]
+  images          ProductImage[]
+  // draft | published | archived
+  status          String         @default("draft")
+  isBestSeller    Boolean        @default(false)
+  isNewArrival    Boolean        @default(false)
+  metaTitle       String         @default("")
+  metaDescription String         @default("")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@map("products")
+}
+
+type Customer {
+  name  String
+  email String
+  phone String
+}
+
+type ShippingAddress {
+  line1      String
+  line2      String @default("")
+  city       String
+  region     String @default("")
+  postalCode String @default("")
+  country    String
+  notes      String @default("")
+}
+
+type OrderItem {
+  product   String  @db.ObjectId
+  name      String
+  brand     String  @default("")
+  slug      String  @default("")
+  size      String
+  qty       Int
+  unitPrice Float
+  lineTotal Float
+  image     String?
+  colorHex  String  @default("#111111")
+}
+
+type OrderEvent {
+  status String
+  note   String   @default("")
+  at     DateTime
+  by     String   @default("system")
+}
+
+model Order {
+  id             String          @id @default(auto()) @map("_id") @db.ObjectId
+  orderNumber    String
+  idempotencyKey String?
+  customer       Customer
+  shipping       ShippingAddress
+  items          OrderItem[]
+  currency       String          @default("USD")
+  subtotal       Float
+  shippingFee    Float
+  total          Float
+  // cod
+  paymentMethod  String
+  // unpaid | paid | refunded
+  paymentStatus  String          @default("unpaid")
+  // pending | confirmed | shipped | delivered | cancelled
+  status         String          @default("pending")
+  stockRestored  Boolean         @default(false)
+  history        OrderEvent[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@map("orders")
+}
