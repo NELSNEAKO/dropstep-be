@@ -30,6 +30,14 @@ function money(name, fallback) {
   return Math.round(n * 100) / 100;
 }
 
+// How many proxies sit in front of the app (0 = none). Behind Vercel rewrites + Render it is 2,
+// so the real shopper IP is used for rate limits instead of a proxy's IP.
+const trustProxyRaw = (process.env.TRUST_PROXY || '0').trim();
+const trustProxy = Number(trustProxyRaw);
+if (!Number.isInteger(trustProxy) || trustProxy < 0 || trustProxy > 5) {
+  throw new Error('TRUST_PROXY must be a whole number of proxies from 0 to 5.');
+}
+
 const origins = (process.env.CLIENT_ORIGINS || '')
   .split(',')
   .map((s) => s.trim())
@@ -52,7 +60,7 @@ export const env = {
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   cookieSameSite: sameSite,
   clientOrigins: origins,
-  trustProxy: process.env.TRUST_PROXY === '1',
+  trustProxy,
   serverRoot,
   uploadDir: path.join(serverRoot, 'uploads', 'products'),
   storeName: process.env.STORE_NAME?.trim() || 'Drop Step',

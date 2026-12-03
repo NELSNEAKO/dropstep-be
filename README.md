@@ -53,12 +53,13 @@ Then start the frontend (`npm run dev` in dropstep-frontend) and open http://loc
 | `CLIENT_ORIGINS` | — | Comma-separated frontend origins allowed to call the API with cookies |
 | `COOKIE_SECURE` | `false` | `true` in production (HTTPS) |
 | `COOKIE_SAMESITE` | `strict` | `none` only if frontend and API are on unrelated domains (needs `COOKIE_SECURE=true`) |
-| `TRUST_PROXY` | `0` | `1` behind Render/Railway/Nginx so rate limits see real IPs |
+| `TRUST_PROXY` | `0` | Number of proxies in front: `1` behind Render alone, `2` behind Vercel rewrites + Render |
 | `STORE_NAME`, `CURRENCY`, `SHIPPING_FEE`, `FREE_SHIPPING_OVER` | | Store settings |
 
 ## Hosting
 
-- Set `NODE_ENV=production`, a real `JWT_SECRET`, `COOKIE_SECURE=true`, `TRUST_PROXY=1`.
+- Set `NODE_ENV=production`, a real `JWT_SECRET`, `COOKIE_SECURE=true`, and `TRUST_PROXY=2` when the
+  frontend on Vercel forwards `/api` here (`1` if browsers call Render directly).
 - Put the frontend's URL in `CLIENT_ORIGINS`, e.g. `https://dropstep.vercel.app`.
 - **Cookies across domains.** Best: give the API a subdomain of the shop (`api.yourshop.com` +
   `yourshop.com`) or have the frontend host forward `/api` and `/uploads` here; then keep

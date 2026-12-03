@@ -14,7 +14,7 @@ import { isSafeImageName } from './services/imageService.js';
 
 export const app = express();
 
-if (env.trustProxy) app.set('trust proxy', 1);
+if (env.trustProxy) app.set('trust proxy', env.trustProxy);
 app.disable('x-powered-by');
 
 const directives = {
